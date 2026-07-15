@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auction-monitor"
+version = "0.1.0"
+description = "Monitoring Moscow/GIS auction lots by address for rooms or whole apartments"
+requires-python = ">=3.11"
+dependencies = [
+  "requests>=2.31.0",
+  "beautifulsoup4>=4.12.0",
+  "PyYAML>=6.0.1",
+  "openpyxl>=3.1.2",
+  "certifi>=2024.8.30",
+]
+
+[project.scripts]
+auction-monitor = "auction_monitor.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["auction_monitor*"]

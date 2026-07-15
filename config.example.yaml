@@ -1,0 +1,176 @@
+# Скопируйте в config.yaml и заполните адрес.
+# Для комнат указывайте номер квартиры, если известен, и один или несколько номеров комнат.
+# Если есть шанс, что выставят всю квартиру, flat всё равно полезен: проект поймает и квартиру, и комнаты.
+
+target:
+  city: "Москва"
+  street: "Сумской проезд"
+  house: "12"
+  building: "3"      # например: "2"; если нет корпуса, оставить пустым
+  structure: ""      # например: "1"; если нет строения, оставить пустым
+  flat: "1125"       # номер квартиры, внутри которой комнаты; можно оставить пустым
+  rooms: ["1", "2"] # несколько комнат; можно оставить []
+  extra_terms: []     # например: ["Чертаново Северное", "ЮАО"]
+
+# Минимальный score для уведомления.
+# 45 — лучше лишнее уведомление, чем пропуск.
+# 60 — более строгий режим.
+min_score_notify: 45
+
+# Проверять раз в 3 часа при запуске --loop.
+check_interval_minutes: 180
+
+db_path: "data/auction_monitor.sqlite3"
+
+keywords:
+  - "комната"
+  - "комнаты"
+  - "жилое помещение"
+  - "помещение"
+  - "квартира"
+  - "доля"
+  - "доля в квартире"
+  - "право общей долевой собственности"
+
+exclude_keywords:
+  - "машино-место"
+  - "машиноместо"
+  - "гараж"
+  - "автомобиль"
+  - "земельный участок"
+  - "нежилое помещение"
+
+# Telegram-рассылка выполняется только на VPS. Эти поля оставлены для совместимости
+# со старыми config.yaml и на RU device не используются.
+telegram:
+  enabled: false
+  bot_token: ""
+  chat_id: ""
+  disable_notification: false
+
+sources:
+  # Главный источник для имущества города Москвы.
+  investmoscow:
+    enabled: true
+    kind: "investmoscow"
+    source_type: "city_property"
+    max_pages: 3
+    max_details: 80
+    urls:
+      - "https://investmoscow.ru/tenders/dlya-zhitelej-komnata"
+      - "https://investmoscow.ru/tenders/dlya-zhitelej-kvartira"
+      - "https://investmoscow.ru/tenders/"
+
+  # Официальная федеральная ГИС Торги. Используется Excel-выгрузка с поиском по адресу.
+  # catCode лучше не задавать, если не уверены в классификаторе: поиск идёт по тексту адреса.
+  torgi_gov:
+    enabled: true
+    kind: "torgi_gov_excel"
+    source_type: "federal_or_municipal_property"
+    timeout_sec: 40
+    statuses:
+      - "PUBLISHED"
+      - "APPLICATIONS_SUBMISSION"
+      - "DETERMINING_WINNER"
+    torgi_cat_codes: []
+    # SSL лучше держать включённым. Если Python/контейнер не видит CA-сертификаты,
+    # сначала обновите ca-certificates/certifi. verify_ssl=false — только временный обходной путь.
+    verify_ssl: true
+    ca_bundle: ""   # например: "/etc/ssl/certs/ca-certificates.crt" или путь к корпоративному CA
+
+  # Росэлторг: имущественные торги, квартиры/недвижимость.
+  roseltorg:
+    enabled: true
+    kind: "roseltorg"
+    source_type: "etp_direct"
+    max_pages: 2
+    max_details: 50
+    urls:
+      - "https://www.roseltorg.ru/imuschestvo/nedvizhimost/kvartiry"
+      - "https://www.roseltorg.ru/search/sale"
+
+  # КП УГС / городские продажи. Часто дублируется с Инвестпорталом, но полезно как контроль.
+  kp_ugs:
+    enabled: true
+    kind: "kp_ugs"
+    source_type: "city_property"
+    max_pages: 1
+    max_details: 30
+
+  # Росимущество / ФИОЛ: федеральное и вовлекаемое имущество.
+  rosim_fiol:
+    enabled: true
+    kind: "rosim_fiol"
+    source_type: "federal_property"
+    max_pages: 1
+    max_details: 40
+
+  # ФССП: извещения о публичных торгах по арестованному/залоговому имуществу.
+  fssp:
+    enabled: true
+    kind: "fssp"
+    source_type: "arrested_property"
+    max_pages: 1
+    max_details: 40
+
+  # Федресурс / ЕФРСБ: торги в банкротстве.
+  fedresurs:
+    enabled: true
+    kind: "fedresurs"
+    source_type: "bankruptcy"
+    max_pages: 1
+    max_details: 40
+
+  # Сбербанк-АСТ: банкротство и имущественные торги.
+  sberbank_ast:
+    enabled: true
+    kind: "sberbank_ast"
+    source_type: "bankruptcy_or_collateral"
+    max_pages: 1
+    max_details: 40
+
+  # МЭТС: банкротные торги, квартиры/комнаты. Витрины часто содержат адрес в HTML.
+  mets:
+    enabled: true
+    kind: "mets"
+    source_type: "bankruptcy"
+    max_pages: 1
+    max_details: 60
+
+  # Ниже — дополнительные источники. Они добавлены в проект, но выключены по умолчанию,
+  # чтобы мониторинг не стал слишком долгим и шумным. Включайте по необходимости.
+
+  rts_tender:
+    enabled: false
+    kind: "rts_tender"
+    source_type: "etp_direct"
+    max_pages: 1
+    max_details: 30
+
+  rad_lot_online:
+    enabled: false
+    kind: "rad_lot_online"
+    source_type: "auction_house"
+    max_pages: 1
+    max_details: 30
+
+  domrf:
+    enabled: false
+    kind: "domrf"
+    source_type: "collateral_property"
+    max_pages: 1
+    max_details: 30
+
+  mosrealstroy:
+    enabled: false
+    kind: "mosrealstroy"
+    source_type: "city_property"
+    max_pages: 1
+    max_details: 20
+
+  tbankrot:
+    enabled: false
+    kind: "tbankrot"
+    source_type: "bankruptcy_aggregator"
+    max_pages: 1
+    max_details: 40
